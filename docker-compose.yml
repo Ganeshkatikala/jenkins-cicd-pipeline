@@ -1,0 +1,38 @@
+# Local Jenkins LTS for trying the Jenkinsfile in this repo.
+#
+# This file runs *Jenkins itself* — it does not run the Node app.
+# Status: documented for local use; it has NOT been run as part of building
+# this project, and nothing here is deployed anywhere.
+#
+# Usage:
+#   docker compose up -d
+#   docker compose logs -f jenkins   # copy the initial admin password
+#   # open http://localhost:8080 and finish the setup wizard
+#   docker compose down              # stop (add -v to also delete the volume)
+#
+# Note on Docker stages: the pipeline's "Build Docker Image" / "Smoke Test"
+# stages shell out to the `docker` CLI on the Jenkins agent. A stock Jenkins
+# container has no Docker CLI/daemon, so those stages will fail inside this
+# compose setup until you either (a) run the pipeline on an agent/host that
+# has Docker installed, or (b) deliberately give Jenkins access to the host
+# Docker socket (see the commented-out volume below). Option (b) is convenient
+# for a local demo but effectively grants root-equivalent access to the host,
+# so do not use it on a shared/production Jenkins.
+
+services:
+  jenkins:
+    image: jenkins/jenkins:lts
+    container_name: jenkins-cicd-pipeline-jenkins
+    restart: unless-stopped
+    ports:
+      - "8080:8080"   # Jenkins web UI
+      - "50000:50000" # inbound agent connections
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      # Optional, local-demo only (see warning above). Uncommenting this and
+      # installing the Docker CLI in the container lets pipeline stages run
+      # `docker build` against the host daemon:
+      # - /var/run/docker.sock:/var/run/docker.sock
+
+volumes:
+  jenkins_home:
